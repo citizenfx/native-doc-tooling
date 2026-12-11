@@ -1,32 +1,19 @@
 const fs = require('fs');
 
-/*const unified = require('unified');
-const frontmatter = require('remark-frontmatter');
-const rpm = require('remark-parse-yaml');
-const rp = require('remark-parse');
-
-const makeNative = require('./native-compiler');
-
-const processor = unified()
-    .use(rp)
-    .use(frontmatter)
-    .use(rpm)
-    .use(makeNative)
-    .freeze();
-
-const nativeData = processor
-        .processSync(fs.readFileSync(process.argv[2]));
-
-console.log(nativeData);
-
-return;*/
-
 const recursive = require('recursive-readdir');
 
 const natives = {};
 
+try {
+    require("./c-ast");
+} catch (e) {
+    console.error(`Unable to load c-ast: ${e.message}`);
+    process.exit(1);
+}
+
+
 const workerFarm = require('worker-farm');
-const workers = workerFarm(require.resolve('./worker'));
+const workers = workerFarm({maxRetries: 2, maxConcurrentWorkers: 2}, require.resolve('./worker'));
 
 let ret = 0;
 
@@ -61,10 +48,3 @@ recursive(process.argv[2], ['.*', '!*.md','README.md'], (err, files) => {
         });
     }
 });
-
-//const ast = remark.parse(fileData);
-//console.log(ast);
-
-//const native = nativeData.result;
-
-//console.log(JSON.stringify(native, null, 4));

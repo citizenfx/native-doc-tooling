@@ -1,10 +1,7 @@
-const fs = require('fs');
 const heading = require('mdast-util-heading-range');
 const cast = require('./c-ast');
-const tmp = require('tmp');
 const unified = require('unified');
 const stringify = require('remark-stringify');
-const htmlify = require('remark-html');
 
 class ParseError extends Error {};
 
@@ -12,6 +9,22 @@ module.exports = compileNative;
 
 function compileNative() {
     this.Compiler = runCompile;
+}
+    
+function hashString(key) {
+    var hash = 0, i = key.length;
+    
+    while (i--) {
+        hash += key.charCodeAt(key.length - i - 1);
+        hash += (hash << 10);
+        hash ^= (hash >>> 6);
+    }
+
+    hash += (hash << 3);
+    hash ^= (hash >>> 11);
+    hash += (hash << 15);
+    
+    return hash >>> 0;
 }
 
 function runCompile(ast) {
@@ -69,15 +82,8 @@ function runCompile(ast) {
         throw new ParseError('No C code definition.');
     }
     
-    const header = fs.readFileSync(__dirname + '/c_header.h');
-    
-    const codeFile = tmp.fileSync({ postfix: '.cpp' });
-    fs.writeFileSync(codeFile.name, header + "\n" + code);
-    
-    const cAst = cast(codeFile.name);
+    const cAst = cast(code);
 
-    codeFile.removeCallback();
-    
     if (cAst.Functions.length !== 1) {
         throw new ParseError('C code snippet contained wrong amount of functions.');
     }
@@ -95,23 +101,6 @@ function runCompile(ast) {
             Object.fromEntries(values.map(({ name, value }) => [ name, value ]))
         ]));
     }
-    
-    function hashString(key) {
-        var hash = 0, i = key.length;
-    
-        while (i--) {
-            hash += key.charCodeAt(key.length - i - 1);
-            hash += (hash << 10);
-            hash ^= (hash >>> 6);
-        }
-        
-        hash += (hash << 3);
-        hash ^= (hash >>> 11);
-        hash += (hash << 15);
-    
-        return hash >>> 0;
-    }
-    
     native.hash = '0x' + hashString(native.name.toLowerCase()).toString(16).toUpperCase();
     
     const commentHash = code.match(/\/\/\s+0x([0-9A-F]{1,16})(?:\s+0x([0-9A-F]{1,8}))?/i);
