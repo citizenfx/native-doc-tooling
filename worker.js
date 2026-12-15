@@ -16,7 +16,7 @@ const processor = unified()
 module.exports = (input, cb) => {
     try {
         const nativeData = processor
-            .processSync(fs.readFileSync(input));
+            .processSync(fs.readFileSync(input, 'utf8').replace(/\r/g, ''));
 
         cb(null, nativeData);
     } catch (e) {
